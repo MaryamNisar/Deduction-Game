@@ -1,12 +1,44 @@
 # Semantic Hot & Cold
 
-A word game about meaning, with a daily challenge and unlimited practice rounds. Type a word, see how close it is to the secret word, and use the result to guide your next guess. **Rank #1 wins.**
+**[▶ Play now in your browser](https://maryamnisar.github.io/Deduction-Game/)**
 
-The included build has **365 puzzles**, each ranking **15,000 English words**. All players get the same puzzle on a given UTC date. The game runs entirely in the browser, with no inference service, API keys, database, build step, or scheduled job.
+Find the secret word by guessing words related to it in meaning. You have unlimited guesses and **rank #1 wins**.
+
+## How to play
+
+1. **Choose a mode.** Pick **Daily Challenge** (shown as **Daily** on phones) for today’s word, or **Unlimited** to play as many rounds as you like.
+2. **Make your first guess.** Type one English word, such as `flower`, and press **Enter** or tap **Guess**.
+3. **Follow the rank.** A smaller number means a closer match. If `rain` ranks #127 and `beach` ranks #46, try words related to the beach, such as `sand` or `wave`.
+4. **Keep going until you reach #1.** Tap **Hint** if you get stuck. Once you win, use **Share score** to share your result without revealing the answer.
 
 ![An example game showing hot, warm and cold guesses in rank order](assets/gameplay.png)
 
+| Rank | Temperature | Bar |
+| --- | --- | --- |
+| 1–100 | Hot | Red |
+| 101–1,000 | Warm | Yellow |
+| 1,001–15,000 | Cold | Blue |
+
+Longer bars mean closer ranks. The game also shows the exact rank and a text label. History starts in **Best first** order. Switch to **Latest first** to retrace your guesses.
+
+- **Hint** reveals a word halfway from your best rank to #1. For example, #801 gives #401, then #201. Hints update your best rank and are counted separately. You need one guess to start. At #2, only the answer remains, so hints stop.
+- **Share score** copies the daily puzzle number or Unlimited label, result, guess and hint counts, temperature totals for your own guesses, and a link. It never includes guessed words or the answer. A text box is available if clipboard access is blocked.
+- The theme follows the system until you switch it. Progress, solved days, and streaks use browser-local storage. Private windows, clearing site data, or changing devices can reset progress. No guesses are sent to a server.
+
+### Switching modes and starting a new game
+
+- **Daily Challenge** gives everyone the same word until midnight UTC. Solve consecutive days to build your streak.
+- **Unlimited** starts a random puzzle on first use and resumes your current round on later visits. Tap **New Game** for a different word. If you have unsolved guesses, confirm the change or choose **Keep playing**. After a win, the next round starts with one tap.
+
+Switching modes preserves both histories. The game remembers your last mode on refresh. The statistics panel counts Unlimited rounds separately from daily wins and streaks. A round counts as played when you submit your first valid guess. The share summary identifies Unlimited scores.
+
+### Which words count?
+
+The game includes **365 puzzles**, each with **15,000 English words**. Capitalization and surrounding spaces do not matter. Words outside the list, punctuation, phrases, and duplicate guesses do not use a turn.
+
 ## Play locally
+
+The game runs entirely in the browser, with no inference service, API keys, database, build step, or scheduled job.
 
 Unzip the project and open a terminal in the directory containing `index.html`.
 
@@ -34,29 +66,6 @@ git push -u origin main
 ```
 
 The static site requires only `index.html`, `style.css`, `game.js`, `assets/`, `puzzle_data.json`, the generated daily folder, and the data attribution below. Keep `.nojekyll` to bypass Jekyll. All asset paths are relative, so repository subpaths work. Keep the embedding archive and virtual environment out of source control.
-
-## Playing the game
-
-Choose a mode above the guess box.
-
-- **Daily Challenge** (shown as **Daily** on phones) gives everyone the same word until midnight UTC. Solve consecutive days to build your streak.
-- **Unlimited** starts a random puzzle on first use and resumes your current round on later visits. Press **New Game** for a different word at any time. If you have unsolved guesses, confirm the change or choose **Keep playing**. After a win, the next round starts with one click.
-
-Switching modes preserves both histories. The game remembers your last mode on refresh. The statistics panel counts Unlimited rounds separately from daily wins and streaks. A round counts as played when you submit your first valid guess. The share summary identifies Unlimited scores.
-
-Enter a single word and press **Enter** or **Guess**. Capitalization and surrounding spaces do not matter. The curated vocabulary is finite. Missing words, punctuation, phrases, and duplicate guesses do not use a turn.
-
-| Rank | Temperature | Bar |
-| --- | --- | --- |
-| 1–100 | Hot | Red |
-| 101–1,000 | Warm | Yellow |
-| 1,001–15,000 | Cold | Blue |
-
-Longer bars mean closer ranks. The game also shows the exact rank and a text label. History starts in **Best first** order. Switch to **Latest first** to retrace your guesses.
-
-- **Hint** reveals the word at rank `floor((best + 1) / 2)`. For example, #801 gives #401, then #201. Hints update your best rank and are counted separately. You need one guess to start. At #2, only the answer remains, so hints stop.
-- **Share score** copies the puzzle number, result, guess and hint counts, temperature totals for your own guesses, and a link. It never includes guessed words or the answer. A text box is available if clipboard access is blocked.
-- The theme follows the system until you switch it. Progress, solved days, and streaks use browser-local storage. Private windows, clearing site data, or changing devices can reset progress. No guesses are sent to a server.
 
 ## Generate puzzles
 
