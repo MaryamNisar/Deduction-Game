@@ -38,7 +38,7 @@ nav button:hover,.close:not(.primary):hover,.sort:hover {background:var(--soft)}
 #theme {position:relative;margin-left:12px}
 #theme:before {content:"";position:absolute;height:22px;width:1px;background:var(--line);left:-13px}
 main {width:min(680px,100% - 44px);margin:0 auto 45px;text-align:center}
-.hero {justify-content:space-between;margin:clamp(42px,7vh,76px) -5px 39px;position:relative}
+.hero {justify-content:space-between;margin:clamp(27px,4.5vh,52px) -5px 22px;position:relative}
 .mascot {width:22.5%;display:block}
 .eyebrow {display:flex;justify-content:center;align-items:center;gap:5px;font-weight:850;font-size:13px;text-transform:uppercase;letter-spacing:1.65px}
 .eyebrow:before,.eyebrow:after {content:"";width:23px;height:2px;border-radius:2px;background:currentColor;margin:0 7px}
@@ -46,6 +46,22 @@ h1 {font:400 clamp(42px,10vw,80px)/1.13 Lilita,sans-serif;color:var(--dark);lett
 h1 span:not(.sr-only) {display:inline-block;letter-spacing:-2px;color:#ff533e;transform:rotate(-3deg);-webkit-text-stroke:4px var(--dark);paint-order:stroke fill;text-shadow:0 4px var(--dark)}
 h1 span:last-child {color:#55acff;transform:rotate(3deg)}
 .hero p {font-size:18px;letter-spacing:-.45px;font-weight:600}
+.toolbar,.modes,.actions {display:flex;align-items:center;justify-content:center}
+.toolbar {position:relative;gap:12px;margin-bottom:23px;font-size:14px}
+.modes {background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:4px;gap:3px}
+.toolbar button {gap:7px;min-height:37px;border-radius:9px;padding:0 15px;white-space:nowrap;letter-spacing:-.2px}
+.toolbar svg {width:18px;height:18px;stroke-width:2.25}
+.modes button {color:var(--muted)}
+.modes button:hover {color:var(--ink)}
+.modes [aria-pressed="true"],.modes [aria-pressed="true"]:hover {background:var(--ink);color:var(--paper)}
+#new-game {position:absolute;right:0;border:1px solid var(--dash);background:var(--panel);padding:0 12px}
+#new-game:hover {border-color:var(--ink);background:var(--soft)}
+#play-more {margin-left:auto;color:var(--ink);font-size:inherit}
+#play-more:hover,#cancel:hover {text-decoration:underline}
+.actions {gap:12px;justify-content:space-between;margin-top:24px}
+.actions .primary {margin:0;width:auto}
+#unlimited-stats {border-top:1px solid var(--line);margin-top:20px;padding-top:15px}
+#round-totals {margin-top:5px}
 form {gap:15px;align-items:stretch}
 .field {background:var(--panel);border:var(--stroke);border-radius:16px;box-shadow:var(--shadow);padding:7px;flex:auto;min-width:0}
 input {flex:auto;width:0;font-size:19px;outline:none;font-weight:600;letter-spacing:-.25px;padding:0 13px;height:46px}
@@ -115,23 +131,33 @@ textarea {width:100%;resize:none;margin-top:12px;font-size:15px}
 [data-theme=dark] .mascot,[data-theme=dark] .brand img,[data-theme=dark] .legend svg,[data-theme=dark] .level svg {filter:drop-shadow(1px 1px 0 #fffc) drop-shadow(-1px -1px 0 #fffc)}
 [data-theme=dark] h1 {color:var(--ink)}
 @media (max-width:740px) {
+  .toolbar {margin-bottom:19px}
+  .toolbar button {padding:0 11px}
   .nav {height:65px;padding:0 20px}
   .brand {font-size:23px}
   .brand img {width:31px}
   nav {gap:4px}
   #theme {margin-left:6px}
   #theme:before {left:-6px}
-  .hero {margin:40px -4px 34px}
+  .hero {margin:30px -4px 21px}
   .hero p {font-size:clamp(14px,2.6vw,18px)}
   .eyebrow {font-size:11px}
   .legend {gap:18px}
+}
+@media (max-width:610px) {
+  .toolbar:has(#new-game:not([hidden])) {justify-content:space-between}
+  #new-game {position:static;padding:0 9px}
+  .toolbar {font-size:13px;gap:5px}
+  .toolbar button {gap:5px;padding:0 9px}
+  .long-label {display:none}
+  .modes {padding:3px;gap:2px}
 }
 @media (max-width:560px) {
   main {width:calc(100% - 32px)}
   .nav {padding:0 12px}
   #how {width:40px;padding:0}
   #how span {display:none}
-  .hero {margin:35px -4px 27px;padding-bottom:34px}
+  .hero {margin:25px -4px 18px;padding-bottom:34px}
   .hero p {position:absolute;bottom:0;left:0;width:100%;font-size:16px}
   .eyebrow {font-size:10px;letter-spacing:1.2px;gap:3px}
   .eyebrow:before,.eyebrow:after {width:11px;margin:0 3px;height:1.5px}
@@ -173,6 +199,9 @@ textarea {width:100%;resize:none;margin-top:12px;font-size:15px}
   dialog {padding:24px}
 }
 @media(max-width:375px) {
+  .toolbar svg {display:none}
+  .toolbar button {padding:0 8px}
+  .actions {font-size:14px}
   .meta,#share {font-size:12px}
   .meta span+span:before,#share svg {display:none}
   .meta b {font-size:13px}

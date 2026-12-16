@@ -27,6 +27,10 @@ function save(key, value) {
 }
 
 let day, words, ranks, entries, saveKey, loading = false, visible = 50;
+let mode = read("mode", "daily") === "unlimited" ? "unlimited" : "daily";
+let round = read("unlimited", null);
+let manifest, manifestDay;
+const slotFor = (index, days) => ((index % days) + days) % days;
 let records = read("records", {});
 if (!records || typeof records !== "object" || Array.isArray(records)) records = {};
 const guesses = () => entries.filter(entry => !entry.hint);
@@ -54,70 +58,139 @@ async function fetchFile(path) {
   return response;
 }
 
-async function dailyRanking(index) {
+async function getManifest(today) {
+  if (manifest && manifestDay === today) return manifest;
   const data = await (await fetchFile("puzzle_data.json")).json();
   const list = data.words;
   if (!Array.isArray(list) || list.length !== 15000 || new Set(list).size !== list.length ||
       list.some(w => typeof w !== "string" || !/^[a-z]+$/.test(w))) {
     throw new Error("Invalid vocabulary");
   }
-  if (!data.rotation) return list;
-  const {days, folder} = data.rotation;
-  if (!Number.isInteger(days) || days < 1 || !/^daily-[a-f0-9]{12}$/.test(folder)) {
-    throw new Error("Invalid rotation settings");
+  if (data.rotation) {
+    const {days, folder} = data.rotation;
+    if (!Number.isInteger(days) || days < 1 || days > list.length ||
+        !/^daily-[a-f0-9]{12}$/.test(folder)) {
+      throw new Error("Invalid rotation settings");
+    }
   }
-  const slot = ((index % days) + days) % days;
+  manifestDay = today;
+  manifest = data;
+  return data;
+}
+
+async function rankingFor({words: list, rotation}, slot) {
+  const folder = rotation?.folder;
   if (slot === 0) return list;
   const buffer = await (await fetchFile(folder + "/" + slot + ".bin")).arrayBuffer();
   if (buffer.byteLength !== 2 * list.length) throw new Error("Truncated ranking");
   const view = new DataView(buffer);
   const order = list.map((_, i) => list[view.getUint16(i * 2, true)]);
   if (order.includes(undefined) || new Set(order).size !== list.length) {
-    throw new Error("Invalid daily ranking");
+    throw new Error("Invalid puzzle ranking");
   }
   return order;
 }
 
-async function loadDay() {
+// Draw without replacement. Keep today's answer out of new rounds whenever
+// possible, even across a reshuffle. A two-word custom set must alternate.
+function chooseRound({days, folder}, dailySlot, fresh) {
+  const validSlot = n => Number.isInteger(n) && n >= 0 && n < days;
+  const previous = round?.folder === folder && validSlot(round.slot) ? round : null;
+  if (previous && !fresh) return previous;
+  const eligible = n => validSlot(n) && n !== previous?.slot &&
+      (n !== dailySlot || (days === 2 && previous));
+  const remaining = Array.isArray(previous?.remaining) ? previous.remaining.filter(eligible) : [];
+  if (!remaining.length) {
+    for (let i = 0; i < days; i++) if (eligible(i)) remaining.push(i);
+  }
+  const [slot] = remaining.splice(Math.floor(Math.random() * remaining.length), 1);
+  return {
+    folder, slot, remaining, entries: [],
+    number: (previous?.number ?? 0) + 1,
+    played: previous?.played ?? 0, solved: previous?.solved ?? 0
+  };
+}
+
+function restoreEntries(saved, lookup) {
+  const restored = [];
+  const seen = new Set();
+  if (!Array.isArray(saved)) return restored;
+  for (const item of saved) {
+    const rank = lookup.get(item?.word);
+    if (!rank || seen.has(rank) || (item.hint && rank === 1)) continue;
+    seen.add(rank);
+    restored.push({rank, word: item.word, hint: Boolean(item.hint)});
+    if (rank === 1) break;
+  }
+  return restored;
+}
+
+async function loadGame(requested = mode, fresh = false) {
   if (loading) return;
   loading = true;
-  day = currentDay();
-  $("#number").textContent = "#" + (day + 1);
+  const today = currentDay();
   $("#game").hidden = $("#retry").hidden = true;
   $("#loading").hidden = false;
-  $("#loading").textContent = "Loading today’s puzzle…";
+  $("#loading").textContent = "Loading puzzle…";
   $("#notice").textContent = "";
-  wordField.value = "";
-  visible = 50;
   document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+  const controls = document.querySelectorAll(".toolbar button");
+  controls.forEach(button => button.disabled = true);
   try {
-    words = await dailyRanking(day);
+    const data = await getManifest(today);
+    const days = data.rotation?.days ?? 1;
+    const dailySlot = slotFor(today, days);
+    const unlimited = days > 1 && requested === "unlimited";
+    const next = unlimited ? chooseRound(data.rotation, dailySlot, fresh) : null;
+
+    // Only replace the saved round once its complete ranking has loaded.
+    words = await rankingFor(data, next?.slot ?? dailySlot);
     ranks = new Map(words.map((word, i) => [word, i + 1]));
-    saveKey = "puzzle:" + day + ":" + words[0];
-    const saved = read(saveKey, []);
-    entries = [];
-    const seen = new Set();
-    if (Array.isArray(saved)) {
-      for (const item of saved) {
-        const rank = ranks.get(item?.word);
-        if (!rank || seen.has(rank) || (item.hint && rank === 1)) continue;
-        seen.add(rank);
-        entries.push({rank, word: item.word, hint: Boolean(item.hint)});
-        if (rank === 1) break;
-      }
+    day = today;
+    mode = unlimited ? "unlimited" : "daily";
+    if (unlimited) {
+      round = next;
+      entries = restoreEntries(round.entries, ranks);
+      save("unlimited", round);
+    } else {
+      saveKey = "puzzle:" + day + ":" + words[0];
+      entries = restoreEntries(read(saveKey, []), ranks);
     }
+    save("mode", mode);
+    $("#puzzle-label").textContent = unlimited ? "Round" : "Daily puzzle";
+    $("#number").textContent = "#" + (unlimited ? round.number : day + 1);
+    $(".toolbar").hidden = $("#mode-help").hidden = $("#unlimited-stats").hidden = days < 2;
+    $("#daily").setAttribute("aria-pressed", String(!unlimited));
+    $("#unlimited").setAttribute("aria-pressed", String(unlimited));
+    $("#new-game").hidden = !unlimited;
+    wordField.value = "";
+    visible = 50;
     render();
     $("#game").hidden = false;
     $("#loading").hidden = true;
   } catch (error) {
     console.error(error);
-    $("#loading").textContent = "Couldn’t load today’s puzzle. Check your connection and try again.";
+    $("#loading").textContent = "Couldn’t load the puzzle. Check your connection and try again.";
     $("#retry").hidden = false;
+    $("#retry").onclick = () => loadGame(requested, fresh);
   } finally {
+    controls.forEach(button => button.disabled = false);
     loading = false;
   }
 }
-$("#retry").onclick = loadDay;
+
+$("#daily").onclick = () => {
+  if (mode !== "daily" || $("#game").hidden) loadGame("daily");
+};
+$("#unlimited").onclick = $("#play-more").onclick = () => {
+  if (mode !== "unlimited" || $("#game").hidden) loadGame("unlimited");
+};
+$("#new-game").onclick = () => {
+  if (entries.length && best() !== 1) $("#restart").showModal();
+  else loadGame("unlimited", true);
+};
+$("#cancel").onclick = () => $("#restart").close();
+$("#confirm").onclick = () => loadGame("unlimited", true);
 
 function row({word, rank, hint}, latest = false, tag = "li") {
   const item = document.createElement(tag);
@@ -151,6 +224,7 @@ function render() {
   $("#empty").hidden = entries.length > 0;
   $("#form").hidden = $("#share").hidden = won;
   $("#victory").hidden = !won;
+  $("#play-more").hidden = !won || mode !== "daily" || $(".toolbar").hidden;
   if (won) {
     $("#solution").textContent = words[0] + " · " + countLabel(count, "guess", "guesses") +
         " · " + countLabel(entries.length - count, "hint");
@@ -175,9 +249,16 @@ function add(rank, hint) {
   const word = words[rank - 1];
   entries.push({word, rank, hint});
   const count = guesses().length;
-  records[day] = {won: best() === 1, count, hints: entries.length - count};
-  save(saveKey, entries);
-  save("records", records);
+  if (mode === "unlimited") {
+    if (entries.length === 1) round.played++;
+    if (rank === 1) round.solved++;
+    round.entries = entries;
+    save("unlimited", round);
+  } else {
+    records[day] = {won: rank === 1, count, hints: entries.length - count};
+    save(saveKey, entries);
+    save("records", records);
+  }
   render();
   wordField.value = "";
   const message = (hint ? "Hint: " : "") + word + " · " + rankText(rank) + " · " + temperature(rank);
@@ -187,8 +268,8 @@ function add(rank, hint) {
 }
 
 function checkDay() {
-  if (day === currentDay()) return true;
-  loadDay();
+  if (mode === "unlimited" || day === currentDay()) return true;
+  if (!$("#game").hidden) loadGame("daily");
   return false;
 }
 $("#form").onsubmit = event => {
@@ -218,7 +299,7 @@ async function share() {
   plays.forEach(({rank}) => tally[temperature(rank)]++);
   const result = best() === 1 ? "Solved!" : "Best rank " + rankText(best());
   const summary = [
-    "Semantic Hot & Cold #" + (day + 1) + " · " + result,
+    "Semantic Hot & Cold " + (mode === "daily" ? "#" + (day + 1) : "· Unlimited") + " · " + result,
     countLabel(plays.length, "guess", "guesses") + " · " + countLabel(entries.length - plays.length, "hint"),
     "🟥 " + tally.Hot + "  🟨 " + tally.Warm + "  🟦 " + tally.Cold,
     new URL(".", location.href).href
@@ -243,7 +324,9 @@ $("#statistics").onclick = () => {
   const results = Object.values(records);
   const wins = results.filter(item => item?.won);
   let streak = 0;
-  let cursor = records[day]?.won ? day : day - 1;
+  const today = currentDay();
+  let cursor = records[today]?.won ? today : today - 1;
+  $("#round-totals").textContent = (round?.played ?? 0) + " played · " + (round?.solved ?? 0) + " solved";
   while (records[cursor--]?.won) streak++;
   $("#played").textContent = results.length;
   $("#solved").textContent = wins.length;
@@ -274,4 +357,4 @@ setInterval(() => {
   if (!document.hidden) checkDay();
   if ($("#records").open) updateClock();
 }, 1000);
-loadDay();
+loadGame();

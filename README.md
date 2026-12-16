@@ -1,6 +1,6 @@
 # Semantic Hot & Cold
 
-A daily word game about meaning. Type a word, see how close it is to the secret word, and use the result to guide your next guess. **Rank #1 wins.**
+A word game about meaning, with a daily challenge and unlimited practice rounds. Type a word, see how close it is to the secret word, and use the result to guide your next guess. **Rank #1 wins.**
 
 The included build has **365 puzzles**, each ranking **15,000 English words**. All players get the same puzzle on a given UTC date. The game runs entirely in the browser, with no inference service, API keys, database, build step, or scheduled job.
 
@@ -36,6 +36,13 @@ git push -u origin main
 The static site requires only `index.html`, `style.css`, `game.js`, `assets/`, `puzzle_data.json`, the generated daily folder, and the data attribution below. Keep `.nojekyll` to bypass Jekyll. All asset paths are relative, so repository subpaths work. Keep the embedding archive and virtual environment out of source control.
 
 ## Playing the game
+
+Choose a mode above the guess box.
+
+- **Daily Challenge** (shown as **Daily** on phones) gives everyone the same word until midnight UTC. Solve consecutive days to build your streak.
+- **Unlimited** starts a random puzzle on first use and resumes your current round on later visits. Press **New Game** for a different word at any time. If you have unsolved guesses, confirm the change or choose **Keep playing**. After a win, the next round starts with one click.
+
+Switching modes preserves both histories. The game remembers your last mode on refresh. The statistics panel counts Unlimited rounds separately from daily wins and streaks. A round counts as played when you submit your first valid guess. The share summary identifies Unlimited scores.
 
 Enter a single word and press **Enter** or **Guess**. Capitalization and surrounding spaces do not matter. The curated vocabulary is finite. Missing words, punctuation, phrases, and duplicate guesses do not use a turn.
 
@@ -87,7 +94,9 @@ The generator writes the JSON and, for multiple words, a content-versioned `dail
 
 ### Scheduling and storage
 
-Puzzle #1 is January 1, 2026 UTC. If `d` is the signed number of UTC days since that date, the slot is `((d % days) + days) % days`. The first target occupies slot zero. The included set repeats after 365 days. For a different start date, update `epoch` in `game.js` before launch. An open tab checks for rollover every second and again when it becomes visible.
+Puzzle #1 is January 1, 2026 UTC. If `d` is the signed number of UTC days since that date, the slot is `((d % days) + days) % days`. The first target occupies slot zero. The included set repeats after 365 days. For a different start date, update `epoch` in `game.js` before launch. An open Daily Challenge checks for rollover every second and again when it becomes visible. Midnight never interrupts an Unlimited round.
+
+Unlimited draws from the same precomputed rankings without replacement until the eligible pool runs out. Each new draw skips the previous word and today’s daily word. With exactly two custom targets, rounds alternate between them. For a single fixed target the mode selector is hidden. Only the current Unlimited round, remaining pool and aggregate counts are saved, so storage use stays bounded across rounds.
 
 The first ranking is stored as a sorted `words` array in `puzzle_data.json` (about 149 KiB). The optional `rotation` object specifies the total day count and folder. Each additional ranking is a permutation of zero-based indices into that array, encoded as 15,000 little-endian unsigned 16-bit integers. The browser requests at most one 30,000-byte ranking file per puzzle. A map makes subsequent guesses local lookups.
 

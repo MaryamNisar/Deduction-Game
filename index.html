@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Semantic Hot &amp; Cold · Daily Word Game</title>
-  <meta name="description" content="Find today's secret word in a game of semantic hot and cold. Each guess is ranked by meaning.">
+  <title>Semantic Hot &amp; Cold · Daily &amp; Unlimited Word Game</title>
+  <meta name="description" content="Play a daily challenge or unlimited rounds of semantic hot and cold. Each guess is ranked by meaning.">
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="assets/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -15,6 +15,9 @@
 </head>
 <body>
   <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></symbol>
+    <symbol id="infinity" viewBox="0 0 24 24"><path d="M12 12C9 8 8 7 6 7a5 5 0 0 0 0 10c4 0 8-10 12-10a5 5 0 0 1 0 10c-2 0-3-1-6-5Z"/></symbol>
+    <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3"/></symbol>
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3h.01"/></symbol>
     <symbol id="stats" viewBox="0 0 24 24"><rect x="3" y="10" width="6" height="11" rx="1.2"/><rect x="9" y="3" width="6" height="18" rx="1.2"/><rect x="15" y="7" width="6" height="14" rx="1.2"/></symbol>
     <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z"/></symbol>
@@ -38,15 +41,22 @@
     </nav>
   </div></header>
   <main>
-    <section class="hero" aria-label="Daily word puzzle">
+    <section class="hero" aria-label="Word puzzle">
       <img src="assets/hot.svg" alt="" class="mascot">
       <div>
-        <div class="eyebrow">Daily puzzle <span id="number"></span></div>
+        <div class="eyebrow" aria-live="polite"><span id="puzzle-label">Daily puzzle</span> <span id="number"></span></div>
         <h1><span class="sr-only">Semantic </span><span>Hot</span> &amp; <span>Cold</span></h1>
         <p>Find the secret word by meaning.</p>
       </div>
       <img src="assets/cold.svg" alt="" class="mascot">
     </section>
+    <div class="toolbar" hidden>
+      <div class="modes" role="group" aria-label="Game mode">
+        <button id="daily" aria-pressed="true" aria-label="Daily Challenge"><svg aria-hidden="true"><use href="#calendar"/></svg><span>Daily<span class="long-label"> Challenge</span></span></button>
+        <button id="unlimited" aria-pressed="false" aria-label="Unlimited Mode"><svg aria-hidden="true"><use href="#infinity"/></svg>Unlimited</button>
+      </div>
+      <button id="new-game" hidden><svg aria-hidden="true"><use href="#shuffle"/></svg>New Game</button>
+    </div>
     <div id="loading" role="status">Loading today’s puzzle…</div>
     <button class="primary" id="retry" hidden>Try again</button>
     <div id="game" hidden>
@@ -63,6 +73,7 @@
       </section>
       <div class="meta">
         <span>Guesses <b id="count">0</b></span><span>Best rank <b id="best">—</b></span>
+        <button id="play-more" hidden>Play Unlimited →</button>
         <button id="share"><svg><use href="#share-icon"/></svg>Share score</button>
       </div>
       <p id="notice" role="status" aria-live="polite"></p>
@@ -94,19 +105,29 @@
   <dialog id="rules" aria-labelledby="rules-title">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
     <h2 id="rules-title">How to play</h2>
-    <p>Find today’s secret word in as few guesses as you can. Start with any single English word.</p>
+    <p>Find the secret word in as few guesses as you can. Start with any single English word.</p>
     <p>Each guess gets a rank from <b>#1 to #15,000</b>. Words used in similar contexts rank closer together. Think about meaning, not spelling.</p>
     <div class="examples"></div>
     <p><b>#1 wins.</b> You get unlimited guesses. Repeated words and words outside the list don’t count.</p>
     <p>A <b>hint</b> shows a word halfway from your best rank to #1. Hints are counted separately and never give away the answer.</p>
-    <p>A new puzzle arrives at midnight UTC.</p>
+    <p><b>Daily Challenge</b> changes at midnight UTC. Solve consecutive days to build your streak.</p>
+    <p id="mode-help"><b>Unlimited Mode</b> lets you play at your own pace. Choose <b>New Game</b> for another word. You can switch modes without losing progress.</p>
     <button class="primary close">Got it</button>
+  </dialog>
+  <dialog id="restart" aria-labelledby="restart-title" aria-describedby="restart-note">
+    <h2 id="restart-title">Start a new game?</h2>
+    <p id="restart-note">This will replace your current Unlimited guesses with a fresh round. Your Daily Challenge is saved separately.</p>
+    <div class="actions">
+      <button id="cancel" autofocus>Keep playing</button>
+      <button class="primary" id="confirm">New Game</button>
+    </div>
   </dialog>
   <dialog id="records" aria-labelledby="records-title">
     <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
-    <h2 id="records-title">Statistics</h2>
+    <h2 id="records-title">Daily statistics</h2>
     <div class="totals"><div><b id="played"></b>Played</div><div><b id="solved"></b>Solved</div><div><b id="streak"></b>Day streak</div></div>
-    <p id="personal"></p><p>Next puzzle in <b id="timer"></b></p>
+    <p id="personal"></p><p>Next daily puzzle in <b id="timer"></b></p>
+    <section id="unlimited-stats"><h3>Unlimited Mode</h3><p id="round-totals"></p></section>
     <p class="small">Stats and progress are saved in this browser.</p>
   </dialog>
   <dialog id="manual" aria-labelledby="copy-title">
